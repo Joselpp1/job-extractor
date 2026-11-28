@@ -1,8 +1,11 @@
 import logging
 from functools import lru_cache
+from typing import Annotated
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Body, Depends, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from pydantic import ValidationError
 
 from app.extractor import extract_job
 from app.providers.base import LLMProvider, LLMProviderError
@@ -37,4 +40,17 @@ def health() -> dict[str, str]:
 def extract_job_endpoint(
     body: ExtractRequest, provider: LLMProvider = Depends(get_provider)
 ) -> JobPosting:
+    return extract_job(body.text, provider)
+
+
+@app.post("/extract-job/text", response_model=JobPosting)
+def extract_job_from_plain_text(
+    text: Annotated[str, Body(media_type="text/plain")],
+    provider: LLMProvider = Depends(get_provider),
+) -> JobPosting:
+    """Same as /extract-job, but receives the posting as plain text, with any line breaks or format."""
+    try:
+        body = ExtractRequest(text=text)
+    except ValidationError as exc:
+        raise RequestValidationError(exc.errors()) from exc
     return extract_job(body.text, provider)
