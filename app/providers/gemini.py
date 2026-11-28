@@ -5,9 +5,17 @@ from google import genai
 from google.genai import errors, types
 from pydantic import BaseModel
 
-from app.providers.base import LLMProvider, LLMProviderError
+from app.providers.base import LLMProvider, LLMProviderError, LLMProviderTemporaryError
 
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
+
+# Server-side failures that usually go away if we try again later.
+TEMPORARY_STATUS_CODES = frozenset({500, 503, 504})
+
+
+def is_temporary_status(code: int | None) -> bool:
+    """Return True when an HTTP status code means a temporary server failure."""
+    return code in TEMPORARY_STATUS_CODES
 
 
 class GeminiProvider(LLMProvider):
@@ -35,9 +43,10 @@ class GeminiProvider(LLMProvider):
                 ),
             )
         except errors.APIError as exc:
+            if is_temporary_status(exc.code):
+                raise LLMProviderTemporaryError(f"Gemini temporary error: {exc}") from exc
             raise LLMProviderError(f"Gemini API error: {exc}") from exc
 
         if not response.text:
             raise LLMProviderError("Gemini returned an empty response.")
         return response.text
-    
