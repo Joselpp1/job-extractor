@@ -10,6 +10,7 @@ from pydantic import ValidationError
 from app.extractor import extract_job
 from app.providers.base import LLMProvider, LLMProviderError
 from app.providers.gemini import GeminiProvider
+from app.providers.retrying import RetryingProvider
 from app.schemas import ExtractRequest, JobPosting
 
 logger = logging.getLogger(__name__)
@@ -19,7 +20,7 @@ app = FastAPI(title="Job Extractor")
 
 @lru_cache
 def get_provider() -> LLMProvider:
-    return GeminiProvider.from_env()
+    return RetryingProvider(GeminiProvider.from_env())
 
 
 @app.exception_handler(LLMProviderError)

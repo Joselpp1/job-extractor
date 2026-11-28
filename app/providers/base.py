@@ -13,3 +13,6 @@ class LLMProvider(ABC):
     @abstractmethod
     def generate_json(self, prompt: str, schema: type[BaseModel]) -> str:
         """Send the prompt and return the raw JSON text that should match `schema`."""
+
+class LLMProviderTemporaryError(LLMProviderError):
+    """A temporary failure (for example, the server is overloaded) that is safe to retry."""
