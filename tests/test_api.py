@@ -75,3 +75,45 @@ def test_provider_failure_returns_502_without_internal_details(client_with):
     assert response.status_code == 502
     assert response.json() == {"detail": GENERIC_ERROR}
     assert "internal detail" not in response.text
+
+
+def post_plain_text(client: TestClient, text: str):
+    return client.post(
+        "/extract-job/text",
+        content=text.encode("utf-8"),
+        headers={"Content-Type": "text/plain; charset=utf-8"},
+    )
+
+
+def test_plain_text_with_line_breaks_returns_verified_posting(client_with):
+    text = "Cargo: Desarrollador Python.\nRequisitos:\n\tPython y SQL.\r\n"
+    provider = FakeProvider(
+        json.dumps({"required_skills": [{"name": "Python", "source": "Requisitos: Python y SQL"}]})
+    )
+
+    response = post_plain_text(client_with(provider), text)
+
+    assert response.status_code == 200
+    assert [s["name"] for s in response.json()["required_skills"]] == ["Python"]
+
+
+def test_plain_text_keeps_accents(client_with):
+    provider = FakeProvider()
+
+    post_plain_text(client_with(provider), "Gestión de calidad y auditorías internas")
+
+    assert "Gestión de calidad y auditorías internas" in provider.prompts[0]
+
+
+def test_plain_text_blank_returns_422_without_calling_provider(client_with):
+    provider = FakeProvider()
+
+    response = post_plain_text(client_with(provider), "  \n\t  ")
+
+    assert response.status_code == 422
+    assert provider.prompts == []
+
+
+def test_plain_text_too_long_returns_422(client_with):
+    response = post_plain_text(client_with(FakeProvider()), "a" * 20_001)
+    assert response.status_code == 422
