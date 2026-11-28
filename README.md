@@ -22,8 +22,9 @@ This project explores a simple pattern to reduce that risk:
 - Ambiguous modalities (for example "Remoto / Presencial") keep the original phrase in `modality_source` and set `modality` to `null`.
 - Swappable AI provider layer: Gemini today, any other LLM by adding one class.
 - Clear error handling: invalid input returns `422`; AI failures return a generic `502` while details are only logged on the server.
-- 27 automated tests that run offline in seconds, using a fake AI provider.
+- 43 automated tests that run offline in seconds, using a fake AI provider.
 - `POST /extract-job/text`: same extraction, but the posting is sent as plain text, so it can be pasted exactly as copied (line breaks, tabs, bullets) without JSON escaping.
+- Automatic retries with exponential backoff and jitter when Gemini is temporarily unavailable (HTTP 500, 503 or 504). Other errors fail fast.
 
 ## Tech stack
 
@@ -188,6 +189,7 @@ Note that these tests verify the application logic (validation, verification and
 - **Strict verification over convenience**: if the AI slightly reformats a value (for example, changes an accent or punctuation), the value is dropped. Losing a correct value is preferred over accepting an invented one.
 - **Modality is a label, not a quote**: since `remote` / `hybrid` / `onsite` cannot be found literally in a Spanish posting, the model must also return `modality_source`, the exact phrase it relied on. No traceable phrase, no modality.
 - **Generic error messages**: AI provider errors are logged on the server but never exposed to the client.
+- **Retries as a wrapper**: `RetryingProvider` wraps any provider, so retry logic is written once and works for every LLM. Only temporary server errors are retried; quota (429) and request errors fail immediately.
 
 ## Limitations
 
