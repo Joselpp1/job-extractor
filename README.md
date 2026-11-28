@@ -22,7 +22,8 @@ This project explores a simple pattern to reduce that risk:
 - Ambiguous modalities (for example "Remoto / Presencial") keep the original phrase in `modality_source` and set `modality` to `null`.
 - Swappable AI provider layer: Gemini today, any other LLM by adding one class.
 - Clear error handling: invalid input returns `422`; AI failures return a generic `502` while details are only logged on the server.
-- 23 automated tests that run offline in seconds, using a fake AI provider.
+- 27 automated tests that run offline in seconds, using a fake AI provider.
+- `POST /extract-job/text`: same extraction, but the posting is sent as plain text, so it can be pasted exactly as copied (line breaks, tabs, bullets) without JSON escaping.
 
 ## Tech stack
 
