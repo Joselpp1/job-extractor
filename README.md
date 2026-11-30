@@ -89,7 +89,7 @@ job-extractor/
 ### Installation
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/job-extractor.git
+git clone https://github.com/Joselpp1/job-extractor.git
 cd job-extractor
 python -m venv .venv
 ```
@@ -116,7 +116,7 @@ Copy `.env.example` to `.env` and add your API key:
 
 ```
 GEMINI_API_KEY=your_api_key_here
-GEMINI_MODEL=gemini-3.8-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
 The model name is configurable because Gemini model names change often. Never commit your `.env` file.
